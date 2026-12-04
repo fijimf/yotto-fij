@@ -2,8 +2,8 @@
 
 ## Project Overview
 
-Spring Boot 4.1.2 (Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3 under `tools.jackson`) supporting both a REST API as well as a rich web UI powered by Thymeleaf and HTMX for college basketball statistics. Java 25 (Temurin, `eclipse-temurin:25-*-noble` images), PostgreSQL 16, Flyway migrations. Data is populated by scraping ESPN's public JSON APIs.
-Deployed on a server running Ubuntu 24.04.4 LTS.
+Spring Boot 4.1.3 (Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3 under `tools.jackson`) supporting both a REST API as well as a rich web UI powered by Thymeleaf and HTMX for college basketball statistics. Java 25 (Temurin, `eclipse-temurin:25-*-noble` images), PostgreSQL 16, Flyway migrations. Data is populated by scraping ESPN's public JSON APIs.
+Deployed on a server running Ubuntu 26.04.1 LTS (upgraded from 24.04 in late 2026).
 
 **Artifact:** `deepfij` (0.0.1-SNAPSHOT)
 **Base package:** `com.yotto.basketball`
