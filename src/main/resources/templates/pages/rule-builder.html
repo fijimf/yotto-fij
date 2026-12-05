@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title>Rule Builder</title>
+</head>
+<body>
+<main layout:fragment="content" class="rb-page">
+
+    <div class="page-header rb-header">
+        <div>
+            <h1 class="page-title">Rule Builder</h1>
+            <p class="page-header__subtitle">Don't pick teams. Write the rules that pick them, then see how
+                those rules would have done in every NCAA tournament on file.</p>
+        </div>
+        <div class="page-header__actions rb-header__actions">
+            <input id="rb-name" class="form-input form-input--sm rb-name" type="text" maxlength="60"
+                   placeholder="Name this rule set" aria-label="Rule set name"/>
+            <th:block sec:authorize="isAuthenticated()">
+                <select id="rb-saved" class="form-input form-input--sm rb-saved" aria-label="My saved rule sets">
+                    <option value="">My rule sets…</option>
+                </select>
+                <button id="rb-save" type="button" class="btn btn--primary btn--sm">Save</button>
+                <button id="rb-delete" type="button" class="btn btn--outline btn--sm" hidden>Delete</button>
+                <input type="hidden" id="rb-csrf" th:value="${_csrf.token}" th:attr="data-header=${_csrf.headerName}"/>
+            </th:block>
+            <a sec:authorize="!isAuthenticated()" class="btn btn--outline btn--sm" th:href="@{/login}"
+               title="Your draft is kept in this browser; log in to save it to your account">Log in to save</a>
+            <button id="rb-share" type="button" class="btn btn--outline btn--sm">Copy link</button>
+        </div>
+    </div>
+
+    <section class="rb-how" id="rb-how" aria-label="How rule sets work">
+        <ol class="rb-how__steps">
+            <li><span class="rb-how__num">1</span>
+                <div><strong>Rules run top to bottom.</strong> Each one compares the two teams on a statistic.</div></li>
+            <li><span class="rb-how__num">2</span>
+                <div><strong>The first rule that fires makes the pick.</strong> A rule fires when one team's
+                    lead is bigger than the threshold you set.</div></li>
+            <li><span class="rb-how__num">3</span>
+                <div><strong>Too close to call? It falls through</strong> to the next rule, and finally to your fallback.</div></li>
+        </ol>
+        <button type="button" class="rb-how__close" id="rb-how-close" aria-label="Hide this explanation">&times;</button>
+    </section>
+
+    <div class="rb-starters" id="rb-starters" aria-label="Start from an example"></div>
+
+    <div id="rule-builder" class="rb-grid">
+        <section class="rb-ladder" aria-label="Your rules">
+            <div class="rb-ladder__start" id="rb-start"></div>
+            <div id="rb-rules"></div>
+            <div class="rb-add">
+                <button type="button" class="btn btn--primary" id="rb-add-compare">+ Add a rule</button>
+                <button type="button" class="btn btn--outline" id="rb-add-always"
+                        title="A rule with no statistic: in certain games, always take one side">+ Add an &ldquo;always pick&rdquo; rule</button>
+                <span class="rb-add__count" id="rb-count"></span>
+            </div>
+            <div id="rb-fallback"></div>
+            <div id="rb-issues" class="rb-issues" aria-live="polite"></div>
+        </section>
+
+        <aside class="rb-score" id="rb-score" aria-label="How these rules would have done" aria-live="polite">
+            <div class="card rb-score__card"><p class="text-muted">Running your rules against past tournaments…</p></div>
+        </aside>
+    </div>
+
+    <a class="rb-dock" id="rb-dock" href="#rb-score" hidden></a>
+
+    <dialog class="rb-explorer" id="rb-explorer" aria-label="Statistic explorer">
+        <div class="rb-explorer__shell">
+            <aside class="rb-explorer__list">
+                <div class="rb-explorer__list-head">
+                    <input id="rb-ex-search" class="form-input form-input--sm" type="search"
+                           placeholder="Search statistics" aria-label="Search statistics"/>
+                    <div class="rb-seg" role="group" aria-label="Sort statistics">
+                        <button type="button" class="rb-seg__btn" data-sort="power" aria-pressed="true">Best predictors</button>
+                        <button type="button" class="rb-seg__btn" data-sort="category" aria-pressed="false">By category</button>
+                    </div>
+                    <p class="rb-explorer__legend">Bar: how often the team that led this statistic won a tournament game.
+                        50% is a coin flip.</p>
+                </div>
+                <div class="rb-explorer__items" id="rb-ex-items"></div>
+            </aside>
+            <section class="rb-explorer__detail" id="rb-ex-detail"></section>
+            <button type="button" class="rb-explorer__close" id="rb-ex-close" aria-label="Close">&times;</button>
+        </div>
+    </dialog>
+
+    <div class="rb-tip" id="rb-tip" role="tooltip" hidden></div>
+</main>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+    <script th:src="@{/js/rule-builder.js}"></script>
+</th:block>
+</body>
+</html>

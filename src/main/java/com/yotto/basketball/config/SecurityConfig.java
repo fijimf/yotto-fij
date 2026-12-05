@@ -58,6 +58,9 @@ public class SecurityConfig {
                         // stray curl can't rewrite or delete games/teams/scores.
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/**").permitAll()
+                        // Rule-builder backtest: a POST only because it carries a JSON
+                        // document — pure computation, reads nothing private, writes nothing.
+                        .requestMatchers(HttpMethod.POST, "/api/rules/backtest").permitAll()
                         .requestMatchers("/api/**").hasRole("ADMIN")
                         .requestMatchers("/**").permitAll()
                 )
@@ -90,7 +93,10 @@ public class SecurityConfig {
                 // endpoints are now ADMIN-only and browser-reachable, so they must
                 // carry a token. GET/HEAD are never CSRF-checked, so public API
                 // reads are unaffected.
-                .csrf(Customizer.withDefaults())
+                .csrf(csrf -> csrf
+                        // Stateless, side-effect-free compute endpoint (see above); exempt so
+                        // the anonymous builder page needs no session and stays cacheable.
+                        .ignoringRequestMatchers("/api/rules/backtest"))
                 .headers(headers -> headers
                         // Defense-in-depth against XSS/clickjacking/plugin abuse.
                         // 'unsafe-inline' is required because the Thymeleaf templates

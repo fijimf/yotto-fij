@@ -53,6 +53,7 @@ final class SharedPostgresContainer {
             "teams",
             "persistent_logins",
             "user_audit_events",
+            "prediction_rules",
             "user_preferences",
             "user_tokens",
             "users");

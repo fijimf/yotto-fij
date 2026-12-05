@@ -21,10 +21,19 @@ public class PageCacheEvictionService {
     private final CacheManager cacheManager;
     private final SeasonWrapService seasonWrapService;
     private final StatPredictivenessService statPredictivenessService;
+    private final com.yotto.basketball.rules.StatFrameService statFrameService;
+    private final com.yotto.basketball.rules.TournamentFieldService tournamentFieldService;
+    private final com.yotto.basketball.rules.RuleExplorerService ruleExplorerService;
 
     public PageCacheEvictionService(CacheManager cacheManager,
                                     SeasonWrapService seasonWrapService,
-                                    StatPredictivenessService statPredictivenessService) {
+                                    StatPredictivenessService statPredictivenessService,
+                                    com.yotto.basketball.rules.StatFrameService statFrameService,
+                                    com.yotto.basketball.rules.TournamentFieldService tournamentFieldService,
+                                    com.yotto.basketball.rules.RuleExplorerService ruleExplorerService) {
+        this.statFrameService = statFrameService;
+        this.tournamentFieldService = tournamentFieldService;
+        this.ruleExplorerService = ruleExplorerService;
         this.cacheManager = cacheManager;
         this.seasonWrapService = seasonWrapService;
         this.statPredictivenessService = statPredictivenessService;
@@ -39,6 +48,9 @@ public class PageCacheEvictionService {
         }
         seasonWrapService.clearCache();
         statPredictivenessService.clearCache();
+        statFrameService.clearCache();
+        tournamentFieldService.clearCache();
+        ruleExplorerService.clearCache();
         log.info("Page caches evicted");
     }
 }
