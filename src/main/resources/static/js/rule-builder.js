@@ -1,4 +1,4 @@
-/* Rule Builder (/rules/builder).
+/* Can You Beat Chalk? — the rule builder (/beat-chalk).
  *
  * The page state is one rule-set document in the exact shape the server stores
  * (docs/RULE_LANGUAGE_SPEC.md). Every edit re-posts it to /api/rules/backtest,
@@ -237,6 +237,61 @@
                 sel.value = selectId || S.savedId || "";
                 $("rb-delete").hidden = !S.savedId;
             })
+            .catch(function () {});
+    }
+
+    // ── Leaderboard entry: one rule set per user per season, a copy taken when you enter ──
+
+    function paintEntry() {
+        var btn = $("rb-enter"), strip = $("rb-entry"), st = S.entryState;
+        if (!btn || !st || !st.seasonYear) return;
+        var entry = st.entry;
+        btn.hidden = !st.open;
+        btn.textContent = entry ? "Update my " + st.seasonYear + " entry" : "Enter the " + st.seasonYear + " leaderboard";
+        clear(strip);
+        strip.hidden = !entry && st.open;
+        strip.classList.remove("rb-entry--stale");
+        if (!entry) {
+            if (!st.open) strip.appendChild(el("span", { text: "Entries for the " + st.seasonYear + " tournament are locked." }));
+        } else {
+            // Compared by the server's hash of the normalized document (jsonb does not keep key order)
+            var same = !!(S.res && S.res.ok && S.res.hash === entry.hash);
+            strip.appendChild(el("span", null, [
+                el("strong", { text: "\u201C" + entry.name + "\u201D" }),
+                " is your entry on the " + st.seasonYear + " leaderboard."]));
+            if (st.open) {
+                if (!same) {
+                    strip.classList.add("rb-entry--stale");
+                    strip.appendChild(el("span", { text: "The rules on screen are different from the ones you entered." }));
+                    strip.appendChild(el("button", { type: "button", class: "rb-link", text: "load my entry",
+                        onclick: function () {
+                            adoptDoc(JSON.parse(entry.definition));
+                            S.name = entry.name; $("rb-name").value = entry.name;
+                            renderLadder(); changed(true);
+                        } }));
+                }
+                strip.appendChild(el("button", { type: "button", class: "rb-link", text: "withdraw",
+                    onclick: function () {
+                        if (!confirm("Withdraw your entry from the " + st.seasonYear + " leaderboard?")) return;
+                        fetch("/account/rules/entry", { method: "DELETE", headers: csrf() })
+                            .then(function (r) { return r.json(); })
+                            .then(function (b) { if (b.message) alert(b.message); else { S.entryState = b; paintEntry(); } });
+                    } }));
+                strip.appendChild(el("span", { class: "rb-note", text: st.lockText
+                    ? "You can change it until " + st.lockText + "."
+                    : "You can change it until the tournament tips off. Rules stay hidden until then." }));
+            } else {
+                strip.appendChild(el("span", { text: "Entries are locked, so it can no longer change." }));
+            }
+        }
+        strip.appendChild(el("a", { href: "/beat-chalk/leaderboard", text: "Leaderboard" }));
+    }
+
+    function refreshEntry() {
+        if (!$("rb-enter")) return;
+        fetch("/account/rules/entry", { headers: { "Accept": "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (b) { S.entryState = b; paintEntry(); })
             .catch(function () {});
     }
 
@@ -633,6 +688,7 @@
         }
 
         renderScore();
+        paintEntry();
     }
 
     // ── Scoreboard ────────────────────────────────────────────────────────
@@ -674,6 +730,14 @@
         }
 
         var card = el("div", { class: "card rb-score__card" });
+        var gap = Math.round(10 * (acc - chalkAcc)) / 10, lead = t.correct - chalk.correct;
+        card.appendChild(el("div", { class: "rb-verdict" + (lead > 0 ? " rb-verdict--win" : "") }, [
+            el("span", { class: "rb-verdict__head", text: lead > 0 ? "You beat chalk." : lead === 0 ? "Dead level with chalk." : "Chalk wins." }),
+            el("span", { class: "rb-verdict__sub", text: lead === 0
+                ? "Both got " + t.correct + " of " + t.games + " games right."
+                : "Your rules got " + t.correct + " of " + t.games + " games right, chalk got " + chalk.correct
+                    + " (" + Math.abs(gap) + " points " + (lead > 0 ? "better" : "short") + ")." })
+        ]));
         card.appendChild(el("h2", { class: "rb-score__title", text: "How these rules would have done" }));
         card.appendChild(el("div", { class: "rb-tiles" }, [
             el("div", { class: "rb-tile" }, [
@@ -1330,6 +1394,19 @@
                 })
                 .catch(function () { alert("Could not save this rule set."); });
         });
+        $("rb-enter").addEventListener("click", function () {
+            if (!S.name.trim()) { name.focus(); name.classList.add("rb-name--needed"); return; }
+            name.classList.remove("rb-name--needed");
+            if (!S.res || !S.res.ok) { alert("Finish the highlighted rule before entering."); return; }
+            fetch("/account/rules/entry", { method: "POST", headers: csrf(),
+                body: JSON.stringify({ name: S.name, definition: JSON.stringify(cleanDoc()) }) })
+                .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+                .then(function (r) {
+                    if (!r.ok) { alert(r.body.message || "Could not enter this rule set."); return; }
+                    S.entryState = r.body; paintEntry();
+                })
+                .catch(function () { alert("Could not enter this rule set."); });
+        });
         $("rb-saved").addEventListener("change", function (e) {
             var pick = (S.saved || []).filter(function (s) { return String(s.id) === e.target.value; })[0];
             if (!pick) { S.savedId = null; $("rb-delete").hidden = true; return; }
@@ -1369,6 +1446,7 @@
                 bindHeader();
                 renderLadder();
                 refreshSaved();
+                refreshEntry();
                 if (boot.seasons.length) changed(true);
             })
             .catch(function () {

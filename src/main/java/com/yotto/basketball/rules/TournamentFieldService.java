@@ -56,6 +56,36 @@ public class TournamentFieldService {
                 .toList();
     }
 
+    /**
+     * The tournament as it stands right now: every Round-of-64-or-later game that
+     * has gone final, complete bracket or not. Games carry no feeders (the tree is
+     * only derivable once the bracket is finished), so this supports game-by-game
+     * scoring but not bracket scoring. Empty when no such game has been played.
+     */
+    @Transactional(readOnly = true)
+    public Optional<TournamentField> playedSoFar(int year) {
+        Season season = seasonRepository.findByYear(year).orElse(null);
+        if (season == null) return Optional.empty();
+        Map<Long, TeamRef> teams = new HashMap<>();
+        List<TGame> games = new ArrayList<>();
+        for (Game g : gameRepository.findBySeasonIdAndTournamentTypeWithDetails(
+                season.getId(), Game.TournamentType.NCAA_TOURNAMENT)) {
+            Round round = roundOf(g.getTournamentRound());
+            if (round == null || round == Round.FIRST_FOUR) continue;
+            long home = g.getHomeTeam().getId(), away = g.getAwayTeam().getId();
+            teams.putIfAbsent(home, teamRef(g.getHomeTeam(), g.getHomeSeed()));
+            teams.putIfAbsent(away, teamRef(g.getAwayTeam(), g.getAwaySeed()));
+            if (g.getStatus() != Game.GameStatus.FINAL || g.getHomeScore() == null || g.getAwayScore() == null
+                    || g.getHomeScore().equals(g.getAwayScore())) {
+                continue;
+            }
+            boolean homeWon = g.getHomeScore() > g.getAwayScore();
+            games.add(new TGame(games.size(), round, g.getTournamentRegion(), home, away, homeWon ? home : away,
+                    g.getHomeScore(), g.getAwayScore(), g.getHomeScore() + g.getAwayScore() < 10, -1, -1));
+        }
+        return games.isEmpty() ? Optional.empty() : Optional.of(new TournamentField(year, List.copyOf(games), Map.copyOf(teams)));
+    }
+
     public void clearCache() {
         cache.clear();
     }

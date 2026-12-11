@@ -5,16 +5,18 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/default}">
 <head>
-    <title>Rule Builder</title>
+    <title>Can You Beat Chalk?</title>
 </head>
 <body>
 <main layout:fragment="content" class="rb-page">
 
     <div class="page-header rb-header">
         <div>
-            <h1 class="page-title">Rule Builder</h1>
-            <p class="page-header__subtitle">Don't pick teams. Write the rules that pick them, then see how
-                those rules would have done in every NCAA tournament on file.</p>
+            <h1 class="page-title">Can You Beat Chalk?</h1>
+            <p class="page-header__subtitle">&ldquo;Chalk&rdquo; means always picking the better seed, and it is
+                very hard to beat. Don't pick teams: write the rules that pick them, and see how they would
+                have done in every NCAA tournament on file.
+                <a th:href="@{/beat-chalk/leaderboard}">See the leaderboard</a></p>
         </div>
         <div class="page-header__actions rb-header__actions">
             <input id="rb-name" class="form-input form-input--sm rb-name" type="text" maxlength="60"
@@ -25,6 +27,7 @@
                 </select>
                 <button id="rb-save" type="button" class="btn btn--primary btn--sm">Save</button>
                 <button id="rb-delete" type="button" class="btn btn--outline btn--sm" hidden>Delete</button>
+                <button id="rb-enter" type="button" class="btn btn--success btn--sm" hidden></button>
                 <input type="hidden" id="rb-csrf" th:value="${_csrf.token}" th:attr="data-header=${_csrf.headerName}"/>
             </th:block>
             <a sec:authorize="!isAuthenticated()" class="btn btn--outline btn--sm" th:href="@{/login}"
@@ -45,6 +48,8 @@
         </ol>
         <button type="button" class="rb-how__close" id="rb-how-close" aria-label="Hide this explanation">&times;</button>
     </section>
+
+    <p class="rb-entry" id="rb-entry" hidden></p>
 
     <div class="rb-starters" id="rb-starters" aria-label="Start from an example"></div>
 

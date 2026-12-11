@@ -67,6 +67,7 @@ public class RuleApiController {
         if (parsed.ok()) {
             body.put("normalized", RuleSetParser.toMap(parsed.ruleSet()));
             body.put("canonical", RuleSetRenderer.canonical(parsed.ruleSet()));
+            body.put("hash", RuleSetParser.hash(parsed.ruleSet()));
             body.put("result", backtestService.run(parsed.ruleSet()));
         } else {
             body.put("normalized", null);

@@ -57,6 +57,7 @@ class RuleBuilderIntegrationTest extends BaseIntegrationTest {
     @Autowired UserRepository userRepository;
     @Autowired PredictionRuleRepository ruleRepository;
     @Autowired BacktestService backtestService;
+    @Autowired org.springframework.context.ApplicationContext applicationContext;
 
     long seasonId;
 
@@ -139,8 +140,11 @@ class RuleBuilderIntegrationTest extends BaseIntegrationTest {
     @Test
     void builderPage_rendersForAnonymousVisitors() throws Exception {
         mockMvc.perform(get("/rules/builder"))
+                .andExpect(status().isMovedPermanently())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/beat-chalk"));
+        mockMvc.perform(get("/beat-chalk"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Rule Builder")))
+                .andExpect(content().string(containsString("Can You Beat Chalk?")))
                 .andExpect(content().string(containsString("rule-builder")))
                 .andExpect(content().string(containsString("Log in to save")));
     }
@@ -148,8 +152,9 @@ class RuleBuilderIntegrationTest extends BaseIntegrationTest {
     @Test
     @WithUserDetails(value = USERNAME, setupBefore = TestExecutionEvent.TEST_EXECUTION)
     void builderPage_offersSaveWhenSignedIn() throws Exception {
-        mockMvc.perform(get("/rules/builder"))
+        mockMvc.perform(get("/beat-chalk"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"rb-enter\"")))
                 .andExpect(content().string(containsString("id=\"rb-save\"")))
                 .andExpect(content().string(containsString("id=\"rb-csrf\"")));
     }
@@ -320,5 +325,133 @@ class RuleBuilderIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(post("/account/rules").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(hijack))
                 .andExpect(status().isNotFound());
         assertThat(ruleRepository.findById(ruleId).orElseThrow().getName()).isEqualTo("Mine");
+    }
+
+    // ── Leaderboard entries + standings ──
+
+    static final String UPSETS = "{\"schemaVersion\":1,\"rules\":[{\"id\":\"up\",\"guard\":{\"rounds\":[\"ROUND_OF_64\"]},\"pick\":\"WORSE_SEED\"}],"
+            + "\"fallback\":[\"BETTER_SEED\",\"FAVORITE\",\"COIN_FLIP\"]}";
+
+    private String entryRequest(String name, String definition) throws Exception {
+        return objectMapper.writeValueAsString(java.util.Map.of("name", name, "definition", definition));
+    }
+
+    private long userId(String username) {
+        return userRepository.findAll().stream().filter(u -> u.getUsername().equals(username)).findFirst().orElseThrow().getId();
+    }
+
+    @Test
+    void entryEndpoints_requireAuthentication() throws Exception {
+        mockMvc.perform(get("/account/rules/entry")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/account/rules/entry").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(entryRequest("x", CHALK))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithUserDetails(value = USERNAME, setupBefore = TestExecutionEvent.TEST_EXECUTION)
+    void entry_isOnePerSeason_replaceableAndWithdrawableWhileOpen() throws Exception {
+        jdbc.update("INSERT INTO seasons (year) VALUES (2031)");   // newest season, no bracket yet: entries open
+
+        mockMvc.perform(get("/account/rules/entry"))
+                .andExpect(jsonPath("$.seasonYear").value(2031))
+                .andExpect(jsonPath("$.open").value(true))
+                .andExpect(jsonPath("$.entry").isEmpty());
+
+        mockMvc.perform(post("/account/rules/entry").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(entryRequest("First try", CHALK)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entry.name").value("First try"));
+        mockMvc.perform(post("/account/rules/entry").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(entryRequest("Second try", UPSETS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entry.name").value("Second try"))
+                .andExpect(jsonPath("$.entry.hash").value(RuleSetParser.hash(RuleSetParser.parse(UPSETS).ruleSet())));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rule_entries", Integer.class)).isEqualTo(1);
+
+        mockMvc.perform(post("/account/rules/entry").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(entryRequest("Broken", "{\"schemaVersion\":1}")))
+                .andExpect(status().isBadRequest());
+
+        // Rules stay hidden on the public board while entries are open
+        mockMvc.perform(get("/beat-chalk/leaderboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 entry")))
+                .andExpect(content().string(containsString("The games haven")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("see the rules"))));
+
+        mockMvc.perform(delete("/account/rules/entry").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entry").isEmpty());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rule_entries", Integer.class)).isZero();
+    }
+
+    @Test
+    @WithUserDetails(value = USERNAME, setupBefore = TestExecutionEvent.TEST_EXECUTION)
+    void entry_isLockedOnceTheTournamentHasTippedOff() throws Exception {
+        seedTournament();   // 2026 is the newest season and its tournament was played in March
+        jdbc.update("INSERT INTO rule_entries (user_id, season_year, name, definition, definition_hash) VALUES (?, 2026, 'Locked in', ?::jsonb, 'h')",
+                userId(USERNAME), CHALK);
+
+        mockMvc.perform(get("/account/rules/entry"))
+                .andExpect(jsonPath("$.open").value(false))
+                .andExpect(jsonPath("$.entry.name").value("Locked in"));
+        mockMvc.perform(post("/account/rules/entry").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(entryRequest("Too late", UPSETS)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("locked")));
+        mockMvc.perform(delete("/account/rules/entry").with(csrf())).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT name FROM rule_entries", String.class)).isEqualTo("Locked in");
+    }
+
+    @Test
+    void liveBoard_ranksEntriesAgainstChalkAndMassey_andRevealsRulesAfterLock() throws Exception {
+        seedTournament();
+        jdbc.update("INSERT INTO rule_entries (user_id, season_year, name, definition, definition_hash, entered_at) "
+                + "VALUES (?, 2026, 'Upset city', ?::jsonb, 'a', '2026-03-01')", userId(USERNAME), UPSETS);
+        jdbc.update("INSERT INTO rule_entries (user_id, season_year, name, definition, definition_hash, entered_at) "
+                + "VALUES (?, 2026, 'Me too chalk', ?::jsonb, 'b', '2026-03-02')", userId(OTHER), CHALK);
+
+        com.yotto.basketball.rules.BeatChalkService.Board board =
+                applicationContext.getBean(com.yotto.basketball.rules.BeatChalkService.class).live();
+        assertThat(board.seasons()).containsExactly(2026);
+        assertThat(board.hasBracketPoints()).isTrue();
+        assertThat(board.revealed()).isTrue();
+        // Chalk, the Massey favorite and the chalk-copy entry are all perfect; benchmarks list first among ties
+        assertThat(board.rows()).extracting(r -> r.name()).containsExactly("Chalk", "Massey favorite", "Me too chalk", "Upset city");
+        assertThat(board.rows()).extracting(r -> r.rank()).containsExactly(1, 1, 1, 4);
+        assertThat(board.rows()).extracting(r -> r.correct()).containsExactly(63, 63, 63, 31);
+        assertThat(board.rows()).extracting(r -> r.bracketPoints()).containsExactly(192, 192, 192, 0);
+        assertThat(board.rows().get(3).delta()).isEqualTo(-32);
+        assertThat(board.rows().get(0).rulesUrl()).isNull();
+        assertThat(board.rows().get(3).rulesUrl()).startsWith("/beat-chalk#r=");
+
+        mockMvc.perform(get("/beat-chalk/leaderboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Upset city")))
+                .andExpect(content().string(containsString(USERNAME)))
+                .andExpect(content().string(containsString("Massey favorite")))
+                .andExpect(content().string(containsString("see the rules")))
+                .andExpect(content().string(containsString("are locked")));
+        // No tournament before 2026 on file, so the tune-up board has nothing to score
+        mockMvc.perform(get("/beat-chalk/leaderboard/tune-up"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No past tournaments on file")));
+    }
+
+    @Test
+    void tuneUpBoard_scoresOpenEntriesOnPastTournaments_withoutRevealingRules() throws Exception {
+        seedTournament();
+        jdbc.update("INSERT INTO seasons (year) VALUES (2027)");   // the open season; 2026 is now history
+        jdbc.update("INSERT INTO rule_entries (user_id, season_year, name, definition, definition_hash) VALUES (?, 2027, 'Upset city', ?::jsonb, 'a')",
+                userId(USERNAME), UPSETS);
+
+        mockMvc.perform(get("/beat-chalk/leaderboard/tune-up"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Upset city")))
+                .andExpect(content().string(containsString("31/63")))
+                .andExpect(content().string(containsString("-32")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("see the rules"))));
+        mockMvc.perform(get("/beat-chalk/leaderboard"))
+                .andExpect(content().string(containsString("The games haven")));
     }
 }

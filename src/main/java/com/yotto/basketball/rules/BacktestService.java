@@ -81,9 +81,9 @@ public class BacktestService {
 
     // ── Benchmarks ──
 
-    private static final RuleSet CHALK = new RuleSet(1, List.of(),
+    public static final RuleSet CHALK = new RuleSet(1, List.of(),
             List.of(FallbackStep.BETTER_SEED, FallbackStep.FAVORITE, FallbackStep.COIN_FLIP));
-    private static final RuleSet FAVORITE = new RuleSet(1, List.of(),
+    public static final RuleSet FAVORITE = new RuleSet(1, List.of(),
             List.of(FallbackStep.FAVORITE, FallbackStep.COIN_FLIP));
     private static final RuleSet COIN = new RuleSet(1, List.of(), List.of(FallbackStep.COIN_FLIP));
 
@@ -177,6 +177,31 @@ public class BacktestService {
                         benchmark("favorite", "Massey favorite", FAVORITE, years),
                         benchmark("coin", "Coin flip", COIN, years)),
                 ruleStats, fallbackStats, roundStats, seasons);
+    }
+
+    /** One rule set's score over one tournament. {@code bracketPoints} is null until the bracket is complete. */
+    public record SeasonScore(int games, int correct, Integer bracketPoints) {}
+
+    /**
+     * Scores a rule set on one season without building traces — the leaderboard's
+     * unit of work. Works mid-tournament: games are counted as they go final, and
+     * bracket points appear once the whole bracket has been played. Empty when the
+     * season has no frozen stats or no played tournament games yet.
+     */
+    public Optional<SeasonScore> scoreSeason(RuleSet ruleSet, int year, String coinContext) {
+        StatFrame frame = frameService.forTournament(year).orElse(null);
+        if (frame == null) return Optional.empty();
+        TournamentField complete = fieldService.forYear(year).orElse(null);
+        TournamentField field = complete != null ? complete : fieldService.playedSoFar(year).orElse(null);
+        if (field == null) return Optional.empty();
+        int games = 0, correct = 0;
+        for (TGame g : field.games()) {
+            if (g.walkover()) continue;
+            games++;
+            if (decide(ruleSet, field, frame, g.teamA(), g.teamB(), g.round(), coinContext).winnerTeamId() == g.winner()) correct++;
+        }
+        Integer points = complete != null ? fillBracket(ruleSet, complete, frame, coinContext).points : null;
+        return Optional.of(new SeasonScore(games, correct, points));
     }
 
     private Benchmark benchmark(String key, String label, RuleSet rs, List<Integer> years) {

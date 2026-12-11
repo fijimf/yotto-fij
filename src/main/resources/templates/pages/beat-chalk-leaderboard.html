@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title>Can You Beat Chalk? Leaderboard</title>
+</head>
+<body>
+<main layout:fragment="content">
+
+    <div class="page-header">
+        <div>
+            <a class="stat-detail__crumb" th:href="@{/beat-chalk}">&larr; Can You Beat Chalk?</a>
+            <h1 class="page-title">Leaderboard</h1>
+            <p class="page-header__subtitle bc-sub">Every entry is a set of rules, not a set of picks. Two rows are
+                not people: <strong>Chalk</strong> always takes the better seed, and <strong>Massey favorite</strong>
+                always takes the team the site's Massey rating prefers.</p>
+        </div>
+        <div class="page-header__actions">
+            <a class="btn btn--primary" th:href="@{/beat-chalk}">Write your rules</a>
+        </div>
+    </div>
+
+    <nav th:replace="~{fragments/tabs :: tabs(${tabs})}"></nav>
+
+    <!-- Entry window status -->
+    <p class="bc-status" th:if="${window.seasonYear() != null}">
+        <th:block th:if="${window.open()}">
+            <strong th:text="${board.entries()} + (${board.entries()} == 1 ? ' entry' : ' entries')">0 entries</strong>
+            for the <span th:text="${window.seasonYear()}">2027</span> tournament so far.
+            <span th:if="${lockText != null}">Entries lock <span th:text="${lockText}">Tuesday</span>.</span>
+            <span th:if="${lockText == null}">Entries stay open until the tournament tips off, and rules stay hidden until then.</span>
+        </th:block>
+        <th:block th:unless="${window.open()}">
+            Entries for the <span th:text="${window.seasonYear()}">2027</span> tournament are locked.
+            Every entry's rules are now public.
+        </th:block>
+    </p>
+
+    <!-- Nothing to score yet -->
+    <th:block th:if="${board.seasons().isEmpty()}">
+        <div class="card bc-empty" th:if="${live}">
+            <h2 class="bc-empty__title">The games haven't started</h2>
+            <p>Standings appear here as tournament games go final, with Chalk and the Massey favorite
+                ranked alongside every entry.</p>
+            <p><a th:href="@{/beat-chalk/leaderboard/tune-up}">See how the current entries do on past tournaments</a></p>
+        </div>
+        <div class="card bc-empty" th:unless="${live}">
+            <h2 class="bc-empty__title">No past tournaments on file</h2>
+            <p>The tune-up board ranks entries on completed tournaments, and there are none to score yet.</p>
+        </div>
+    </th:block>
+
+    <th:block th:unless="${board.seasons().isEmpty()}">
+        <p class="bc-scope">
+            <th:block th:if="${live}">
+                Scored on the <span th:text="${board.rows().get(0).games()}">63</span>
+                <span th:text="${seasonsText}">2027</span> tournament games played so far, Round of 64 on.
+                <span th:unless="${board.hasBracketPoints()}">Bracket points are added when the title game is over.</span>
+            </th:block>
+            <th:block th:unless="${live}">
+                Scored on <span th:text="${board.rows().get(0).games()}">377</span> games from the
+                <span th:text="${seasonsText}">2021–2026</span> tournaments: the years everyone can study in the
+                builder, so a high score here is practice, not proof.
+            </th:block>
+        </p>
+
+        <div class="card bc-card">
+            <table class="bc-table">
+                <thead>
+                <tr>
+                    <th class="bc-num">#</th>
+                    <th>Entry</th>
+                    <th class="bc-num">Games right</th>
+                    <th class="bc-num">vs Chalk</th>
+                    <th class="bc-num" th:if="${board.hasBracketPoints()}">Bracket pts</th>
+                    <th th:if="${board.revealed()}">Rules</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${board.rows()}"
+                    th:with="mine=${!r.benchmark() and myUsername != null and myUsername == r.username()}"
+                    th:classappend="(${r.benchmark()} ? 'bc-bench' : '') + (${mine} ? ' bc-mine' : '')">
+                    <td class="bc-num bc-rank" th:text="${r.rank()}">1</td>
+                    <td>
+                        <span class="bc-name" th:text="${r.name()}">Entry name</span>
+                        <span class="bc-by" th:if="${r.benchmark()}">benchmark</span>
+                        <span class="bc-by" th:unless="${r.benchmark()}" th:text="${r.username()}">user</span>
+                        <span class="bc-you" th:if="${mine}">you</span>
+                    </td>
+                    <td class="bc-num">
+                        <span class="bc-pct" th:text="${#numbers.formatDecimal(r.pct(), 1, 1)} + '%'">71.1%</span>
+                        <span class="bc-frac" th:text="${r.correct()} + '/' + ${r.games()}">268/377</span>
+                    </td>
+                    <td class="bc-num">
+                        <span th:if="${r.name() == 'Chalk' and r.benchmark()}" class="bc-frac">&mdash;</span>
+                        <th:block th:unless="${r.name() == 'Chalk' and r.benchmark()}">
+                            <span th:if="${r.delta() > 0}" class="delta--good" th:text="'+' + ${r.delta()}">+3</span>
+                            <span th:if="${r.delta() == 0}" class="bc-frac">level</span>
+                            <span th:if="${r.delta() < 0}" class="delta--bad" th:text="${r.delta()}">-3</span>
+                        </th:block>
+                    </td>
+                    <td class="bc-num" th:if="${board.hasBracketPoints()}" th:text="${r.bracketPoints()}">120</td>
+                    <td th:if="${board.revealed()}">
+                        <a th:if="${r.rulesUrl() != null}" th:href="${r.rulesUrl()}">see the rules</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="bc-scope" th:if="${board.entries() == 0}">No one has entered yet, so the benchmarks have the board to themselves.
+            <a th:href="@{/beat-chalk}">Be the first.</a></p>
+    </th:block>
+
+</main>
+</body>
+</html>

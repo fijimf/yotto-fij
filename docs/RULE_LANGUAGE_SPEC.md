@@ -1,6 +1,6 @@
 # Prediction Rule Language — Specification
 
-Status: **APPROVED — language and rule builder built; pools not built** · Owner: web/pools · Last updated: 2026-12-04
+Status: **APPROVED — built as "Can You Beat Chalk?"; the pool idea is retired (see §17)** · Owner: web/pools · Last updated: 2026-12-04
 
 > **Implementation (2026-12-04):** the language lives in `com.yotto.basketball.rules`
 > and is exercised by the rule builder at `/rules/builder` — see §16 for what was
@@ -691,4 +691,38 @@ Decisions made while building:
 Still open from §15: assumptions 1–5 stand as built and are cheap to change —
 the reference rating for `FAVORITE` is one constant, and the standard-deviation
 population is one loop in `StatFrame`.
+
+## 17. From pool to challenge (2026-12-11)
+
+The backtest settled the pool question: over 377 tournament games, always taking
+the better seed gets 71.1% right and the Massey favorite 72.4%, and almost
+nothing a user can write beats either. A pool with a visible dominant strategy
+is not a contest, so the feature is now an interactive challenge, **"Can You
+Beat Chalk?"**, at `/beat-chalk`. References to pools, pool entries and
+commissioners earlier in this document describe the original plan and are
+historical.
+
+What replaces the pool:
+
+- **Entries.** A signed-in user enters one rule set per season
+  (`rule_entries`, V34). Entering copies the document — the copy-on-lock idea
+  from the original design, taken at entry time instead. An entry can be
+  replaced or withdrawn until the season's first NCAA tournament tip, then it is
+  frozen. The entry season is the newest season on file.
+- **Reveal.** Rules are hidden while entries are open and public once they
+  lock; the leaderboard then links each entry to the builder.
+- **Leaderboard.** `/beat-chalk/leaderboard` scores the entry season's
+  tournament as games go final. Chalk and the Massey favorite are ranked as
+  benchmark rows among the entries. Order: games right, then bracket points,
+  benchmarks ahead of entries on a tie, then earliest entry. Bracket points
+  appear when the bracket is complete, because the bracket tree is derived from
+  results (§16).
+- **Tune-up board.** `/beat-chalk/leaderboard/tune-up` ranks the same entries
+  on the completed tournaments before the entry season — in-sample by
+  construction, and labelled as practice.
+- **Coins.** Live standings flip per entry (`"entry:" + id`); the tune-up board
+  uses the builder's `"backtest:" + year` so an entrant sees the number the
+  builder showed them.
+- **Scoring stays plain.** No upset weighting and no input restrictions: the
+  point is to measure rules against chalk on chalk's own terms.
 

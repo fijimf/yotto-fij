@@ -6256,3 +6256,48 @@ button.rb-game__main:hover, .rb-game--open > .rb-game__main { background: var(--
     .rb-explorer__close { top: 0.3rem; right: 0.3rem; }
     .rb-explorer__list-head { padding-right: 2.6rem; }
 }
+
+/* Can You Beat Chalk? — leaderboard (pages/beat-chalk-leaderboard.html) and the builder's entry strip */
+.bc-sub { max-width: 44rem; }
+.bc-status, .bc-scope { font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 0.75rem; }
+.bc-status strong { color: var(--color-text); }
+.bc-empty { padding: 1.5rem; max-width: 40rem; }
+.bc-empty__title { font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 0.4rem; }
+.bc-empty p { margin-top: 0.5rem; }
+.bc-card { padding: 0.25rem 0.5rem; max-width: 56rem; overflow-x: auto; }
+.bc-card:hover { border-color: var(--color-border); }
+.bc-table td { padding: 0.5rem 0.75rem; vertical-align: baseline; }
+.bc-table tbody tr:last-child td { border-bottom: none; }
+.bc-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bc-table th.bc-num { text-align: right; }
+.bc-rank { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; width: 3rem; }
+.bc-name { font-weight: 600; }
+.bc-by, .bc-frac { font-size: 0.8rem; color: var(--color-text-muted); margin-left: 0.4rem; }
+.bc-pct { font-weight: 600; }
+.bc-bench { background: color-mix(in oklab, var(--color-nav-bg) 7%, var(--color-bg-surface)); }
+.bc-bench .bc-name { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: 0.01em; }
+.bc-bench .bc-by { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.66rem; }
+.bc-mine { box-shadow: inset 3px 0 0 var(--color-primary); }
+.bc-you {
+    margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px;
+    background: var(--color-primary); color: var(--color-text-inverse); font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+}
+.rb-entry[hidden] { display: none; }
+.rb-entry {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem;
+    font-size: 0.86rem; margin-bottom: 0.75rem; padding: 0.5rem 0.8rem;
+    border: 1px solid color-mix(in oklab, var(--color-success) 40%, var(--color-bg-surface)); border-radius: var(--radius);
+    background: color-mix(in oklab, var(--color-success) 8%, var(--color-bg-surface));
+}
+.rb-entry--stale {
+    border-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-bg-surface));
+    background: color-mix(in oklab, var(--color-primary) 8%, var(--color-bg-surface));
+}
+.rb-verdict {
+    display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap;
+    padding: 0.55rem 0.8rem; margin-bottom: 0.7rem; border-radius: 6px;
+    background: var(--color-bg); border-left: 4px solid var(--color-text-muted);
+}
+.rb-verdict--win { border-left-color: var(--chart-win); background: color-mix(in oklab, var(--chart-win) 10%, var(--color-bg-surface)); }
+.rb-verdict__head { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; line-height: 1.1; }
+.rb-verdict__sub { font-size: 0.82rem; color: var(--color-text-muted); }
