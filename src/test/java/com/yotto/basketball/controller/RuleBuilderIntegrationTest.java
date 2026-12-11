@@ -441,8 +441,9 @@ class RuleBuilderIntegrationTest extends BaseIntegrationTest {
     @Test
     void tuneUpBoard_scoresOpenEntriesOnPastTournaments_withoutRevealingRules() throws Exception {
         seedTournament();
-        jdbc.update("INSERT INTO seasons (year) VALUES (2027)");   // the open season; 2026 is now history
-        jdbc.update("INSERT INTO rule_entries (user_id, season_year, name, definition, definition_hash) VALUES (?, 2027, 'Upset city', ?::jsonb, 'a')",
+        // A far-future open season (the calendar backstop would close a near one); 2026 is now history
+        jdbc.update("INSERT INTO seasons (year) VALUES (2031)");
+        jdbc.update("INSERT INTO rule_entries (user_id, season_year, name, definition, definition_hash) VALUES (?, 2031, 'Upset city', ?::jsonb, 'a')",
                 userId(USERNAME), UPSETS);
 
         mockMvc.perform(get("/beat-chalk/leaderboard/tune-up"))
@@ -453,5 +454,20 @@ class RuleBuilderIntegrationTest extends BaseIntegrationTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("see the rules"))));
         mockMvc.perform(get("/beat-chalk/leaderboard"))
                 .andExpect(content().string(containsString("The games haven")));
+    }
+
+    @Test
+    @WithUserDetails(value = USERNAME, setupBefore = TestExecutionEvent.TEST_EXECUTION)
+    void entry_failsClosed_whenTheBracketWasNeverScraped() throws Exception {
+        // A season whose tournament is long past but has no NCAA games on file: the lock cannot
+        // come from game data, so the calendar backstop must shut the window.
+        jdbc.update("INSERT INTO seasons (year) VALUES (2024)");
+        mockMvc.perform(get("/account/rules/entry"))
+                .andExpect(jsonPath("$.seasonYear").value(2024))
+                .andExpect(jsonPath("$.open").value(false));
+        mockMvc.perform(post("/account/rules/entry").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(entryRequest("Hindsight", CHALK)))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rule_entries", Integer.class)).isZero();
     }
 }

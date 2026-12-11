@@ -76,10 +76,27 @@ public class BeatChalkService {
         Timestamp firstTip = jdbc.queryForObject(
                 "SELECT MIN(g.game_date) FROM games g JOIN seasons s ON s.id = g.season_id "
                         + "WHERE s.year = ? AND g.tournament_type = 'NCAA_TOURNAMENT'", Timestamp.class, year);
-        if (firstTip == null) return new Window(year, true, null);
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        if (firstTip == null) {
+            // Fail closed: the real lock comes from scraped bracket data, so if that data is
+            // missing (scrape down, games untagged) entries must not stay open into the
+            // tournament. Past the backstop the window is shut, with no lock time to show.
+            return new Window(year, now.isBefore(backstopLock(year)), null);
+        }
         LocalDateTime lock = firstTip.toLocalDateTime();   // game dates are stored as UTC
-        boolean open = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).isBefore(lock);
-        return new Window(year, open, lock);
+        return new Window(year, now.isBefore(lock), lock);
+    }
+
+    /**
+     * Latest moment entries may stay open when no bracket is on file: noon Eastern on the
+     * Tuesday after Selection Sunday, hours before the First Four tips. Selection Sunday
+     * has been the Sunday falling on March 11–17 every year on file. Returned in UTC.
+     */
+    static LocalDateTime backstopLock(int seasonYear) {
+        java.time.LocalDate sunday = java.time.LocalDate.of(seasonYear, 3, 11)
+                .with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY));
+        return sunday.plusDays(2).atTime(12, 0).atZone(java.time.ZoneId.of("America/New_York"))
+                .withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 
     // ── Entries ──
