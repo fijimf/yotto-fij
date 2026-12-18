@@ -44,7 +44,7 @@ class EspnApiClientTest {
     @Test
     void fetchTeams_targetsTeamsUrlAndReturnsParsedJson() {
         mockServer.expect(requestTo(
-                "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500"))
+                "https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500"))
                 .andRespond(withSuccess("{\"sports\":[]}", MediaType.APPLICATION_JSON));
 
         JsonNode result = client.fetchTeams();
@@ -56,7 +56,7 @@ class EspnApiClientTest {
     @Test
     void fetchSingleTeam_substitutesTeamId() {
         mockServer.expect(requestTo(
-                "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/333"))
+                "https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/333"))
                 .andRespond(withSuccess("{\"team\":{\"id\":\"333\"}}", MediaType.APPLICATION_JSON));
 
         JsonNode result = client.fetchSingleTeam("333");
@@ -80,7 +80,7 @@ class EspnApiClientTest {
     @Test
     void fetchStandings_substitutesYearIntoQueryString() {
         mockServer.expect(requestTo(
-                "https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season=2025"))
+                "https://site.web.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season=2025"))
                 .andRespond(withSuccess("{\"children\":[]}", MediaType.APPLICATION_JSON));
 
         JsonNode result = client.fetchStandings(2025);
@@ -129,7 +129,7 @@ class EspnApiClientTest {
     @Test
     void fetchGameSummary_substitutesGameId() {
         mockServer.expect(requestTo(
-                "https://site.api.espn.com/apis/site/v2/sports/basketball/" +
+                "https://site.web.api.espn.com/apis/site/v2/sports/basketball/" +
                 "mens-college-basketball/summary?event=401999999"))
                 .andRespond(withSuccess("{\"boxscore\":{}}", MediaType.APPLICATION_JSON));
 
@@ -158,7 +158,7 @@ class EspnApiClientTest {
         properties.setJitterMs(0);
 
         mockServer.expect(requestTo(
-                "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500"))
+                "https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500"))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
         long start = System.nanoTime();

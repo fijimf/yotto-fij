@@ -31,7 +31,7 @@ purely additive and slot in next to `BettingOdds` using the same
 
 ## ESPN data source
 
-**Endpoint:** `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={espnGameId}`
+**Endpoint:** `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={espnGameId}`
 
 **Navigation path:** `root.boxscore.teams[i]`
 

@@ -12,14 +12,14 @@ All data comes from ESPN's public JSON APIs for men's college basketball (Divisi
 
 | Data | ESPN API URL | Purpose |
 |------|-------------|---------|
-| **Teams** | `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500` | All current D-I teams |
-| **Single Team** | `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/{espnTeamId}` | Lookup a team not in the current season (e.g., a team that left D-I) |
+| **Teams** | `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500` | All current D-I teams |
+| **Single Team** | `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/{espnTeamId}` | Lookup a team not in the current season (e.g., a team that left D-I) |
 | **Conferences** | `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard/conferences` | All D-I conferences |
-| **Standings** | `https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season={year}` | Conference memberships and season statistics for a given season |
+| **Standings** | `https://site.web.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season={year}` | Conference memberships and season statistics for a given season |
 | **Conference Teams** | `https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/seasons/{year}/types/2/groups/{espnGroupId}/teams?limit=100` | A conference's roster for a season; preseason fallback for memberships while the standings feed is still empty |
 | **Scoreboard** | `https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=basketball&league=mens-college-basketball&limit=200&groups=50&dates={yyyyMMdd}` | All games on a given date (includes odds for pre-game events) |
 | **Game Odds** | `https://sports.core.api.espn.com/v2/sports/basketball/leagues/mens-college-basketball/events/{espnGameId}/competitions/{espnGameId}/odds` | Betting odds for a specific game (persists after game completion; used to backfill completed games) |
-| **Game Summary** | `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={espnGameId}` | Per-game box score (team-level stats only — player stats are ignored) |
+| **Game Summary** | `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={espnGameId}` | Per-game box score (team-level stats only — player stats are ignored) |
 
 ---
 
@@ -27,7 +27,7 @@ All data comes from ESPN's public JSON APIs for men's college basketball (Divisi
 
 ### API Structure
 
-**URL:** `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500`
+**URL:** `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams?limit=500`
 
 **Navigation path:** `root.sports[0].leagues[0].teams[i].team`
 
@@ -86,7 +86,7 @@ All conferences from this endpoint are Division I, so `conferences.division` sho
 
 ### API Structure
 
-**URL:** `https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season={year}`
+**URL:** `https://site.web.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season={year}`
 
 **Navigation path:** `root.children[i].standings.entries[j]`
 
@@ -262,7 +262,7 @@ This endpoint **preserves betting data on completed games**, including both open
 
 ### API Structure
 
-**URL:** `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={espnGameId}`
+**URL:** `https://site.web.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event={espnGameId}`
 
 **Navigation path:** `root.boxscore.teams[i]`
 
